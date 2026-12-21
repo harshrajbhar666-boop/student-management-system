@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Management System · Python · Tkinter · SQLite (web demo)</title>
+<style>
+  :root{
+    --navy:#0b2545; --navy-2:#13315c; --navy-3:#1b3f70;
+    --blue:#1d7fe0; --blue-2:#1668bb;
+    --bg:#eef2f7; --card:#ffffff;
+    --ink:#16233a; --ink-2:#5a6b85; --ink-3:#8595ab;
+    --line:#dde5ef; --line-2:#c7d3e2;
+    --green:#1a9c5b; --orange:#e07b12; --purple:#7a4fd0; --red:#d92d20;
+    --shadow:0 1px 2px rgba(16,32,56,.06),0 8px 24px -12px rgba(16,32,56,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  h1,h2,h3,h4,p{margin:0}
+
+  /* ── shell ── */
+  .app{display:flex;min-height:100vh}
+
+  .sidebar{
+    width:250px;flex:none;background:var(--navy);color:#fff;
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+  }
+  .brand{display:flex;align-items:center;gap:12px;padding:22px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .logo{
+    width:44px;height:44px;border-radius:10px;background:var(--blue);color:#fff;
+    display:grid;place-items:center;font-weight:800;letter-spacing:.5px;font-size:15px;flex:none;
+  }
+  .brand b{display:block;font-size:16px;line-height:1.15}
+  .brand span{display:block;font-size:12.5px;color:#a9c1e0}
+  .nav{padding:14px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+  .nav button{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+    background:transparent;border:0;color:#cfdff3;padding:11px 12px;border-radius:9px;
+    cursor:pointer;font-size:14.5px;
+  }
+  .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav button.active{background:var(--navy-3);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--blue)}
+  .nav .ic{width:20px;text-align:center;font-size:14px;opacity:.9}
+  .sidebar .foot{margin-top:auto;padding:14px 20px;font-size:11.5px;color:#8ba7c9;border-top:1px solid rgba(255,255,255,.1);line-height:1.6}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    background:var(--card);border-bottom:1px solid var(--line);
+    padding:14px 26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    position:sticky;top:0;z-index:5;
+  }
+  .topbar h1{font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .topbar p{font-size:12.5px;color:var(--ink-3)}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:#f1f6fd;border:1px solid #d7e6f7;color:#24537f;
+    padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(26,156,91,.15)}
+  .clock{font-size:12.5px;color:var(--ink-3)}
+
+  .content{padding:24px 26px 40px;flex:1;min-width:0}
+  .view{display:none}
+  .view.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ── generic ── */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .card-h{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .card-h h2{font-size:15.5px;font-weight:700}
+  .card-h .sub{font-size:12.5px;color:var(--ink-3)}
+  .card-b{padding:18px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1;min-width:0}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:10px 16px;border-radius:9px;border:1px solid transparent;cursor:pointer;
+    font-size:14px;font-weight:600;background:#eef3fa;color:#274058;white-space:nowrap;
+  }
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.primary:hover{background:var(--blue-2)}
+  .btn.ghost{background:#fff;border-color:var(--line-2);color:#33506f}
+  .btn.danger{background:var(--red);color:#fff}
+  .btn.danger:hover{background:#b52218}
+  .btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+
+  label.f{display:block;font-size:12.5px;font-weight:700;color:#40536d;margin-bottom:6px;letter-spacing:.2px}
+  .req{color:var(--red)}
+  input[type=text],input[type=email],input[type=number],select,textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:#fff;
+    outline:none;transition:border-color .12s,box-shadow .12s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,127,224,.14)}
+  input[readonly]{background:#f4f7fb;color:#5a6b85}
+  .field{margin-bottom:14px}
+  .hint{font-size:12px;color:var(--ink-3);margin-top:5px}
+  .err{font-size:12.5px;color:var(--red);margin-top:5px;display:none}
+  .field.bad input,.field.bad select{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,45,32,.1)}
+  .field.bad .err{display:block}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0 16px}
+  .grid .span2{grid-column:span 2}
+  .grid .span4{grid-column:span 4}
+
+  /* ── stat cards ── */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--blue)}
+  .stat.s2{border-top-color:var(--green)} .stat.s3{border-top-color:var(--orange)} .stat.s4{border-top-color:var(--purple)}
+  .stat .k{font-size:12.5px;color:var(--ink-2);font-weight:600}
+  .stat .v{font-size:32px;font-weight:800;letter-spacing:-1px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat.s1 .v{color:var(--blue)} .stat.s2 .v{color:var(--green)} .stat.s3 .v{color:var(--orange)} .stat.s4 .v{color:var(--purple)}
+  .stat .u{font-size:12px;color:var(--ink-3)}
+
+  /* ── table ── */
+  .tbl-wrap{overflow:auto;max-height:60vh;border-radius:0 0 12px 12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  thead th{
+    position:sticky;top:0;background:#f4f8fd;text-align:left;font-size:12px;text-transform:uppercase;
+    letter-spacing:.4px;color:#5b708c;padding:10px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap;z-index:1;
+  }
+  tbody td{padding:10px 12px;border-bottom:1px solid #eef3f9;white-space:nowrap}
+  tbody tr:hover{background:#f8fbff}
+  tbody tr:last-child td{border-bottom:0}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#eef3fa;color:#33506f}
+  .tag.b1{background:#e8f1fe;color:#1668bb}.tag.b2{background:#e7f7ee;color:#127a47}
+  .tag.b3{background:#fdf1e2;color:#a35c0a}.tag.b4{background:#f1ebfd;color:#5b34a8}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  .empty{padding:34px 18px;text-align:center;color:var(--ink-3);font-size:14px}
+  .empty b{display:block;color:#3d5470;font-size:15px;margin-bottom:4px}
+
+  /* ── record card (search result / delete preview) ── */
+  .rec{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}
+  .rec .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);font-weight:700}
+  .rec .v{font-size:14.5px;font-weight:600;color:#1d2f47;word-break:break-word}
+  .warn{background:#fff5f4;border:1px solid #f6cdc8;color:#9b1c14;border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:600}
+  .info{background:#f2f8ff;border:1px solid #d3e5fa;color:#1c4f7f;border-radius:10px;padding:12px 14px;font-size:13.5px}
+  .rules{background:#f7faff;border:1px solid #e2ecf8;border-radius:10px;padding:14px 16px;font-size:13px;color:#41586f}
+  .rules b{display:block;margin-bottom:6px;color:#274058}
+  .rules ul{margin:0;padding-left:18px}
+  .rules li{margin:3px 0}
+
+  /* ── toast ── */
+  .toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:50}
+  .toast{
+    background:#12243c;color:#fff;padding:12px 16px;border-radius:10px;font-size:13.5px;font-weight:600;
+    box-shadow:0 12px 30px -10px rgba(0,0,0,.5);display:flex;gap:10px;align-items:flex-start;max-width:380px;
+    animation:pop .2s ease;
+  }
+  .toast.ok{background:#0f7a48}.toast.err{background:#b52218}.toast.warn{background:#a35c0a}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ── modal ── */
+  .modal{position:fixed;inset:0;background:rgba(11,37,69,.45);display:none;place-items:center;z-index:60;padding:18px}
+  .modal.open{display:grid}
+  .modal .box{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
+  .modal h3{font-size:17px;margin-bottom:8px}
+  .modal p{font-size:14px;color:#4a5f79;margin-bottom:18px}
+  .modal .row{justify-content:flex-end}
+
+  .footbar{padding:14px 26px;border-top:1px solid var(--line);background:#fff;display:flex;gap:12px;
+    align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-3);flex-wrap:wrap}
+  .status{display:flex;align-items:center;gap:8px}
+  .status .led{width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+  /* ── responsive ── */
+  @media (max-width:1000px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .grid .span4{grid-column:span 2}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .rec{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:720px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;height:auto;position:static}
+    .nav{flex-direction:row;overflow-x:auto;gap:6px;padding:10px}
+    .nav button{white-space:nowrap;padding:9px 11px}
+    .sidebar .foot{display:none}
+    .grid,.grid .span2,.grid .span4{grid-template-columns:1fr;grid-column:auto}
+    .stats{grid-template-columns:1fr 1fr}
+    .content{padding:16px 14px 30px}
+    .topbar{padding:12px 14px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">SMS</div>
+      <div><b>Student</b><span>Management</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active"><span class="ic">▦</span> Dashboard</button>
+      <button data-view="add"><span class="ic">+</span> Add Student</button>
+      <button data-view="view"><span class="ic">≡</span> View Students</button>
+      <button data-view="search"><span class="ic">⌕</span> Search Student</button>
+      <button data-view="update"><span class="ic">✎</span> Update Student</button>
+      <button data-view="delete"><span class="ic">✕</span> Delete Student</button>
+    </nav>
+    <div class="foot">
+      Mini Project Report<br>B.Tech CSE (AI &amp; ML)<br>
+      <span style="color:#6d8cb0">Python · Tkinter · SQLite</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSub">Overview of all student records</p>
+      </div>
+      <div class="right">
+        <span class="pill"><span class="dot"></span> Admin</span>
+        <span class="clock" id="clock"></span>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="stats">
+          <div class="stat s1"><div class="k">Total Students</div><div class="v" id="stTotal">0</div><div class="u">rows in students table</div></div>
+          <div class="stat s2"><div class="k">Branches</div><div class="v" id="stBranches">0</div><div class="u">distinct branch values</div></div>
+          <div class="stat s3"><div class="k">Average CGPA</div><div class="v" id="stCgpa">0.00</div><div class="u">AVG(cgpa)</div></div>
+          <div class="stat s4"><div class="k">Average Attendance</div><div class="v" id="stAtt">0.0<span style="font-size:18px">%</span></div><div class="u">AVG(attendance)</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <h2>Recently Added Students</h2>
+            <span class="sub" id="recentCount"></span>
+            <div class="grow"></div>
+            <button class="btn sm primary" data-goto="add">+ Add New Student</button>
+            <button class="btn sm ghost" data-goto="view">View All Students</button>
+            <button class="btn sm ghost" id="refreshDash">Refresh</button>
+          </div>
+          <div class="tbl-wrap"><table id="recentTable"></table></div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="card-h"><h2>Students per Branch</h2><span class="sub">SELECT branch, COUNT(*) … GROUP BY branch</span></div>
+          <div class="card-b" id="branchBars"></div>
+        </div>
+      </section>
+
+      <!-- ADD -->
+      <section class="view" id="view-add">
+        <div class="card">
+          <div class="card-h"><h2>Student Registration Form</h2><span class="sub">Naya student record register kariye</span></div>
+          <div class="card-b">
+            <form id="addForm" novalidate>
+              <div class="grid">
+                <div class="field"><label class="f">Roll Number <span class="req">*</span></label><input type="text" name="roll_no" placeholder="2506491530123" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Full Name <span class="req">*</span></label><input type="text" name="name" placeholder="Aman Srivastava" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Father's Name</label><input type="text" name="father_name" placeholder="Pramod Srivastava" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Gender <span class="req">*</span></label>
+                  <select name="gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option></select><div class="err"></div></div>
+
+                <div class="field"><label class="f">Date of Birth (DD-MM-YYYY)</label><input type="text" name="dob" placeholder="12-05-2006" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Branch <span class="req">*</span></label>
+                  <select name="branch"><option value="">Select…</option><option>CSE</option><option>CSE-AIML</option><option>CSE-DS</option><option>IT</option><option>ECE</option><option>ME</option><option>CE</option></select><div class="err"></div></div>
+                <div class="field"><label class="f">Semester <span class="req">*</span></label>
+                  <select name="semester"><option value="">Select…</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option></select><div class="err"></div></div>
+                <div class="field"><label class="f">Email Address</label><input type="text" name="email" placeholder="aman.srivastava@gmail.com" autocomplete="off"><div class="err"></div></div>
+
+                <div class="field"><label class="f">Mobile Number <span class="req">*</span></label><input type="text" name="phone" placeholder="9876543210" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">CGPA (0 - 10) <span class="req">*</span></label><input type="text" name="cgpa" placeholder="8.40" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Attendance % (0 - 100) <span class="req">*</span></label><input type="text" name="attendance" placeholder="89.5" autocomplete="off"><div class="err"></div></div>
+                <div class="field"><label class="f">Address</label><input type="text" name="address" placeholder="Gorakhpur, Uttar Pradesh" autocomplete="off"><div class="err"></div></div>
+              </div>
+              <p class="hint" style="margin-bottom:14px">* wale fields bharna zaroori hai.</p>
+              <div class="row">
+                <button class="btn primary" type="submit">Save Student</button>
+                <button class="btn ghost" type="button" id="clearForm">Clear Form</button>
+                <button class="btn ghost" type="button" data-goto="view">Go to View Students</button>
+              </div>
+            </form>
+            <div class="rules" style="margin-top:18px">
+              <b>Form Bharna Ke Niyam</b>
+              <ul>
+                <li>Roll Number unique hona chahiye — ek hi Roll Number do baar save nahi hoga.</li>
+                <li>Mobile Number 10 digit ka ho (6, 7, 8 ya 9 se shuru hona chahiye).</li>
+                <li>CGPA 0 se 10 ke beech aur Attendance 0 se 100 ke beech honi chahiye.</li>
+                <li>Galat data bharne par app khud error message dikhata hai.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW -->
+      <section class="view" id="view-view">
+        <div class="card">
+          <div class="card-h">
+            <h2>All Students</h2>
+            <span class="sub" id="viewCount"></span>
+            <div class="grow"></div>
+            <input type="text" id="filterInput" placeholder="Filter while typing… (roll, name, branch)" style="max-width:340px">
+            <button class="btn sm ghost" id="exportCsv">Export CSV</button>
+            <button class="btn sm primary" data-goto="add">+ Add Student</button>
+          </div>
+          <div class="tbl-wrap"><table id="allTable"></table></div>
+        </div>
+      </section>
+
+      <!-- SEARCH -->
+      <section class="view" id="view-search">
+        <div class="card">
+          <div class="card-h"><h2>Search Student by Roll Number or Name</h2></div>
+          <div class="card-b">
+            <div class="row">
+              <input type="text" id="searchInput" class="grow" placeholder="e.g. 2506491530022 or Harsh" style="max-width:460px">
+              <button class="btn primary" id="searchBtn">Search</button>
+              <button class="btn ghost" id="searchClear">Clear</button>
+            </div>
+          </div>
+        </div>
+        <div id="searchResult" style="margin-top:16px"></div>
+      </section>
+
+      <!-- UPDATE -->
+      <section class="view" id="view-update">
+        <div class="card">
+          <div class="card-h"><h2>Update Student Record</h2><span class="sub">Roll Number fixed rehta hai</span></div>
+          <div class="card-b">
+            <div class="row">
+              <input type="text" id="updateFind" class="grow" placeholder="Roll Number daaliye, e.g. 2506491530022" style="max-width:420px">
+              <button class="btn primary" id="updateFindBtn">Load Record</button>
+            </div>
+          </div>
+        </div>
+        <div id="updateFormWrap" style="margin-top:16px"></div>
+      </section>
+
+      <!-- DELETE -->
+      <section class="view" id="view-delete">
+        <div class="card">
+          <div class="card-h"><h2>Delete Student Record</h2><span class="sub">Record ko database se hataiye</span></div>
+          <div class="card-b">
+            <div class="row">
+              <input type="text" id="deleteFind" class="grow" placeholder="Roll Number daaliye" style="max-width:420px">
+              <button class="btn primary" id="deleteFindBtn">Find Record</button>
+            </div>
+          </div>
+        </div>
+        <div id="deletePreview" style="margin-top:16px"></div>
+      </section>
+
+    </div>
+
+    <footer class="footbar">
+      <span class="status"><span class="led"></span> <span id="statusText">Ready</span></span>
+      <span id="buildStamp">build</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalBody"></p>
+    <div class="row">
+      <button class="btn ghost" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   Student Management System — browser demo of the Python/Tkinter/SQLite app
+   Same layers as the report: presentation (views) · logic (Validator) ·
+   data access (Store, backed by localStorage instead of students.db)
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  var BUILD = "v1.0 · 21 Dec 2026";
+  var KEY = "sms_students_v1";
+
+  /* ---------- data access layer (replaces students.db) ---------- */
+  var Store = {
+    rows: [],
+    load: function () {
+      try {
+        var raw = localStorage.getItem(KEY);
+        this.rows = raw ? JSON.parse(raw) : null;
+      } catch (e) { this.rows = null; }
+      if (!this.rows || !this.rows.length) { this.rows = seed(); this.save(); }
+      return this.rows;
+    },
+    save: function () {
+      try { localStorage.setItem(KEY, JSON.stringify(this.rows)); } catch (e) { /* private mode */ }
+    },
+    all: function () { return this.rows.slice(); },
+    find: function (roll) {
+      var r = String(roll).trim().toLowerCase();
+      return this.rows.filter(function (s) { return s.roll_no.toLowerCase() === r; })[0] || null;
+    },
+    search: function (q) {
+      var t = String(q).trim().toLowerCase();
+      if (!t) return [];
+      return this.rows.filter(function (s) {
+        return s.roll_no.toLowerCase().indexOf(t) !== -1 ||
+               s.name.toLowerCase().indexOf(t) !== -1;
+      });
+    },
+    insert: function (d) {
+      if (this.find(d.roll_no)) return { ok: false, dup: true };
+      var rec = Object.assign({}, d, {
+        id: this.rows.reduce(function (m, s) { return Math.max(m, s.id); }, 0) + 1,
+        created_at: stamp()
+      });
+      this.rows.push(rec);
+      this.save();
+      return { ok: true, rec: rec };
+    },
+    update: function (roll, d) {
+      var cur = this.find(roll);
+      if (!cur) return { ok: false };
+      Object.keys(d).forEach(function (k) { if (k !== "roll_no") cur[k] = d[k]; });
+      this.save();
+      return { ok: true, rec: cur };
+    },
+    remove: function (roll) {
+      var before = this.rows.length;
+      this.rows = this.rows.filter(function (s) { return s.roll_no.toLowerCase() !== String(roll).trim().toLowerCase(); });
+      this.save();
+      return this.rows.length < before;
+    },
+    stats: function () {
+      var n = this.rows.length;
+      var br = {}, cg = 0, at = 0;
+      this.rows.forEach(function (s) {
+        br[s.branch] = (br[s.branch] || 0) + 1;
+        cg += Number(s.cgpa) || 0;
+        at += Number(s.attendance) || 0;
+      });
+      return {
+        total: n,
+        branches: Object.keys(br).length,
+        byBranch: br,
+        avgCgpa: n ? (cg / n) : 0,
+        avgAtt: n ? (at / n) : 0
+      };
+    },
+    reset: function () { this.rows = seed(); this.save(); }
+  };
+
+  function stamp() {
+    var d = new Date(), p = function (v) { return String(v).padStart(2, "0"); };
+    return p(d.getDate()) + "-" + p(d.getMonth() + 1) + "-" + d.getFullYear() + " " +
+           p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+
+  /* ten sample records, as inserted by create_database.py in the report */
+  function seed() {
+    var base = [
+      ["250649153090", "Nidhi Chauhan",  "Brijesh Chauhan",  "Female", "14-03-2005", "IT",       "3rd", "nidhi.chauhan@gmail.com",  "9812009876", "Gorakhpur, Uttar Pradesh", 8.05, 86.5],
+      ["250649153084", "Shivam Tiwari",  "Rakesh Tiwari",    "Male",   "02-07-2005", "CSE-DS",   "3rd", "shivam.tiwari@gmail.com",  "9871203344", "Lucknow, Uttar Pradesh",   7.10, 80.0],
+      ["250649153071", "Ishita Pandey",  "Anil Pandey",      "Female", "21-11-2005", "CSE",      "3rd", "ishita.pandey@gmail.com",  "9765431209", "Kanpur, Uttar Pradesh",    9.30, 97.5],
+      ["250649153063", "Karan Yadav",    "Manoj Yadav",      "Male",   "09-01-2006", "ECE",      "3rd", "karan.yadav@gmail.com",    "9918273645", "Varanasi, Uttar Pradesh",  6.95, 72.0],
+      ["250649153052", "Sneha Gupta",    "Vivek Gupta",      "Female", "30-06-2005", "CSE-AIML", "3rd", "sneha.gupta@gmail.com",    "9870098765", "Prayagraj, Uttar Pradesh", 8.25, 88.0],
+      ["250649153045", "Aditya Mishra",  "Dinesh Mishra",    "Male",   "17-09-2005", "IT",       "3rd", "aditya.mishra@gmail.com",  "9812345670", "Banthara, Lucknow",        7.80, 78.5],
+      ["250649153034", "Priya Singh",    "Ramesh Singh",     "Female", "05-02-2006", "CSE-DS",   "3rd", "priya.singh@gmail.com",    "9700123456", "Barabanki, Uttar Pradesh", 8.90, 90.5],
+      ["250649153017", "Rohit Verma",    "Suresh Verma",     "Male",   "23-12-2005", "CSE",      "3rd", "rohit.verma@gmail.com",    "9876501234", "Sultanpur, Uttar Pradesh", 7.45, 84.0],
+      ["250649153104", "Aman Srivastava","Pramod Srivastava","Male",   "12-05-2006", "CSE-AIML", "3rd", "aman.srivastava@gmail.com","9876501234", "Gorakhpur, Uttar Pradesh", 8.40, 89.5],
+      ["2506491530022","Harsh Rajbhar",  "Ramesh Rajbhar",   "Male",   "14-08-2005", "CSE-AIML", "3rd", "harshrajbhar666@gmail.com","9876543210", "Gorakhpur, Uttar Pradesh", 8.60, 92.5]
+    ];
+    return base.map(function (r, i) {
+      return {
+        id: i + 1, roll_no: r[0], name: r[1], father_name: r[2], gender: r[3], dob: r[4],
+        branch: r[5], semester: r[6], email: r[7], phone: r[8], address: r[9],
+        cgpa: r[10], attendance: r[11], created_at: stamp()
+      };
+    });
+  }
+
+  /* ---------- business logic layer: one validator, one message ---------- */
+  var Validator = {
+    roll: function (v) {
+      if (!/^[A-Za-z0-9\/-]{3,20}$/.test(v)) return "Roll Number me sirf letters, digits, '/' aur '-' allowed hain (3-20 characters).";
+      return "";
+    },
+    name: function (v) {
+      if (!/^[A-Za-z][A-Za-z .]{2,49}$/.test(v)) return "Naam me sirf alphabets aur space allowed hain (3-50 characters).";
+      return "";
+    },
+    father: function (v) {
+      if (v && !/^[A-Za-z][A-Za-z .]{2,49}$/.test(v)) return "Father's Name me sirf alphabets aur space allowed hain.";
+      return "";
+    },
+    email: function (v) {
+      if (v && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v)) return "E-mail galat format me hai (name@domain.xxx).";
+      return "";
+    },
+    phone: function (v) {
+      if (!/^[6-9][0-9]{9}$/.test(v)) return "Mobile Number 10 digit ka hona chahiye (6-9 se shuru).";
+      return "";
+    },
+    cgpa: function (v) {
+      var n = Number(v);
+      if (v === "" || isNaN(n)) return "CGPA ek number hona chahiye.";
+      if (n < 0 || n > 10) return "CGPA 0 se 10 ke beech hona chahiye.";
+      return "";
+    },
+    attendance: function (v) {
+      var n = Number(v);
+      if (v === "" || isNaN(n)) return "Attendance ek number hona chahiye.";
+      if (n < 0 || n > 100) return "Attendance 0 se 100 ke beech honi chahiye.";
+      return "";
+    },
+    dob: function (v) {
+      if (!v) return "";
+      var m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(v);
+      if (!m) return "Date of Birth DD-MM-YYYY format me daaliye.";
+      var d = +m[1], mo = +m[2], y = +m[3];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1950 || y > 2015) return "Date of Birth valid nahi hai.";
+      return "";
+    },
+    /* whole form at once — mirrors Validator.validate(data) in the report */
+    validate: function (d) {
+      var rules = [
+        ["roll_no", this.roll], ["name", this.name], ["father_name", this.father],
+        ["email", this.email], ["phone", this.phone], ["cgpa", this.cgpa],
+        ["attendance", this.attendance], ["dob", this.dob]
+      ];
+      var errors = {};
+      for (var i = 0; i < rules.length; i++) {
+        var k = rules[i][0], msg = rules[i][1].call(this, (d[k] || "").toString().trim());
+        if (msg) errors[k] = msg;
+      }
+      if (!d.gender) errors.gender = "Gender select kariye.";
+      if (!d.branch) errors.branch = "Branch select kariye.";
+      if (!d.semester) errors.semester = "Semester select kariye.";
+      return { ok: Object.keys(errors).length === 0, errors: errors };
+    }
+  };
+
+  /* ---------- helpers ---------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function toast(msg, kind) {
+    var el = document.createElement("div");
+    el.className = "toast " + (kind || "");
+    el.textContent = msg;
+    $("#toasts").appendChild(el);
+    setTimeout(function () { el.style.opacity = "0"; el.style.transition = "opacity .3s"; }, 2600);
+    setTimeout(function () { el.remove(); }, 3000);
+  }
+  function status(msg) { $("#statusText").textContent = msg; }
+  function branchTag(b) {
+    var map = { "CSE": "b1", "CSE-AIML": "b2", "CSE-DS": "b3", "IT": "b4" };
+    return '<span class="tag ' + (map[b] || "") + '">' + esc(b) + "</span>";
+  }
+
+  /* ---------- views ---------- */
+  var TITLES = {
+    dashboard: ["Dashboard", "Overview of all student records"],
+    add: ["Add Student", "Naya student record register kariye"],
+    view: ["View Students", "Saare records ek table me, live filter ke saath"],
+    search: ["Search Student", "Roll number ya naam se search kariye"],
+    update: ["Update Student", "Record load karke edit aur save kariye"],
+    "delete": ["Delete Student", "Record ko database se hataiye"]
+  };
+
+  function go(view) {
+    $$(".view").forEach(function (v) { v.classList.toggle("active", v.id === "view-" + view); });
+    $$("#nav button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === view); });
+    var t = TITLES[view] || ["", ""];
+    $("#pageTitle").textContent = t[0];
+    $("#pageSub").textContent = t[1];
+    if (view === "dashboard") renderDashboard();
+    if (view === "view") renderTable();
+    if (view === "search") { $("#searchInput").focus(); }
+    if (view === "update") { $("#updateFind").focus(); }
+    if (view === "delete") { $("#deleteFind").focus(); }
+    if (view === "add") { var f = $("#addForm [name=roll_no]"); if (f) f.focus(); }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderDashboard() {
+    var s = Store.stats();
+    $("#stTotal").textContent = s.total;
+    $("#stBranches").textContent = s.branches;
+    $("#stCgpa").textContent = s.avgCgpa.toFixed(2);
+    $("#stAtt").innerHTML = s.avgAtt.toFixed(1) + '<span style="font-size:18px">%</span>';
+
+    var recent = Store.all().slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 8);
+    $("#recentCount").textContent = recent.length + " of " + s.total + " shown";
+    $("#recentTable").innerHTML =
+      "<thead><tr><th>Roll No</th><th>Name</th><th>Branch</th><th>Semester</th><th class='num'>CGPA</th><th class='num'>Attendance %</th></tr></thead><tbody>" +
+      (recent.length ? recent.map(function (r) {
+        return "<tr><td class='mono'>" + esc(r.roll_no) + "</td><td><b>" + esc(r.name) + "</b></td><td>" + branchTag(r.branch) +
+               "</td><td>" + esc(r.semester) + "</td><td class='num'>" + Number(r.cgpa).toFixed(2) +
+               "</td><td class='num'>" + Number(r.attendance).toFixed(1) + "</td></tr>";
+      }).join("") : "<tr><td colspan='6' class='empty'><b>Koi record nahi hai</b>Add Student se pehla record banaayein</td></tr>") +
+      "</tbody>";
+
+    var keys = Object.keys(s.byBranch).sort();
+    var max = keys.reduce(function (m, k) { return Math.max(m, s.byBranch[k]); }, 1);
+    $("#branchBars").innerHTML = keys.length ? keys.map(function (k) {
+      var pct = Math.round((s.byBranch[k] / max) * 100);
+      return '<div style="display:flex;align-items:center;gap:12px;margin:9px 0">' +
+             '<span style="width:96px;font-size:13px;font-weight:600;color:#3d5470">' + esc(k) + '</span>' +
+             '<span style="flex:1;height:12px;background:#eef3fa;border-radius:99px;overflow:hidden">' +
+             '<span style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#1d7fe0,#5aa9f0);border-radius:99px"></span></span>' +
+             '<span class="num" style="width:34px;font-size:13px;font-weight:700">' + s.byBranch[k] + '</span></div>';
+    }).join("") : '<p class="hint">No records yet.</p>';
+  }
+
+  function renderTable() {
+    var q = ($("#filterInput").value || "").toLowerCase().trim();
+    var rows = Store.all().sort(function (a, b) { return a.roll_no.localeCompare(b.roll_no); });
+    if (q) {
+      rows = rows.filter(function (r) {
+        return (r.roll_no + " " + r.name + " " + r.branch + " " + r.semester + " " + r.phone + " " + r.email).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    $("#viewCount").textContent = rows.length + " record(s)";
+    $("#allTable").innerHTML =
+      "<thead><tr><th>Roll No</th><th>Name</th><th>Father's Name</th><th>Branch</th><th>Sem</th><th>Email</th><th>Mobile</th><th class='num'>CGPA</th><th class='num'>Att %</th><th></th></tr></thead><tbody>" +
+      (rows.length ? rows.map(function (r) {
+        return "<tr><td class='mono'>" + esc(r.roll_no) + "</td><td><b>" + esc(r.name) + "</b></td><td>" + esc(r.father_name) +
+          "</td><td>" + branchTag(r.branch) + "</td><td>" + esc(r.semester) + "</td><td>" + esc(r.email) +
+          "</td><td class='mono'>" + esc(r.phone) + "</td><td class='num'>" + Number(r.cgpa).toFixed(2) +
+          "</td><td class='num'>" + Number(r.attendance).toFixed(1) +
+          "</td><td class='num'><button class='btn sm ghost' data-edit='" + esc(r.roll_no) + "'>Edit</button></td></tr>";
+      }).join("") : "<tr><td colspan='10' class='empty'><b>Kuch nahi mila</b>Filter hata kar dekhiye ya naya record add kariye</td></tr>") +
+      "</tbody>";
+    $$("#allTable [data-edit]").forEach(function (b) {
+      b.onclick = function () { go("update"); $("#updateFind").value = b.dataset.edit; loadUpdate(); };
+    });
+  }
+
+  function recordCard(r, actions) {
+    return '<div class="card"><div class="card-h"><h2>' + esc(r.name) + '</h2>' +
+      '<span class="tag mono">' + esc(r.roll_no) + '</span>' + branchTag(r.branch) +
+      '<span class="sub">Sem ' + esc(r.semester) + ' · ' + esc(r.gender) + '</span></div>' +
+      '<div class="card-b"><div class="rec">' +
+      field("Roll Number", r.roll_no) + field("Full Name", r.name) + field("Father's Name", r.father_name) +
+      field("Gender", r.gender) + field("Date of Birth", r.dob) + field("Branch", r.branch) +
+      field("Semester", r.semester) + field("Email", r.email) + field("Mobile", r.phone) +
+      field("Address", r.address) + field("CGPA", Number(r.cgpa).toFixed(2)) +
+      field("Attendance", Number(r.attendance).toFixed(1) + " %") + field("Created At", r.created_at) +
+      '</div>' + (actions || "") + '</div></div>';
+  }
+  function field(k, v) {
+    return '<div><div class="k">' + esc(k) + '</div><div class="v">' + esc(v || "—") + '</div></div>';
+  }
+
+  /* ---------- add ---------- */
+  function formData(form) {
+    var d = {};
+    $$("input,select,textarea", form).forEach(function (el) { d[el.name] = el.value.trim(); });
+    return d;
+  }
+  function clearErrors(form) {
+    $$(".field", form).forEach(function (f) { f.classList.remove("bad"); });
+  }
+  function showErrors(form, errors) {
+    clearErrors(form);
+    var first = null;
+    Object.keys(errors).forEach(function (k) {
+      var input = $('[name="' + k + '"]', form);
+      if (!input) return;
+      var wrap = input.closest(".field");
+      wrap.classList.add("bad");
+      $(".err", wrap).textContent = errors[k];
+      if (!first) first = input;
+    });
+    if (first) first.focus();
+  }
+
+  $("#addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = e.currentTarget;
+    var d = formData(form);
+    var v = Validator.validate(d);
+    if (!v.ok) {
+      showErrors(form, v.errors);
+      toast(Object.values(v.errors)[0], "err");
+      status("Validation failed — record not saved");
+      return;
+    }
+    var res = Store.insert(d);
+    if (!res.ok) {
+      showErrors(form, { roll_no: "Ye Roll Number pehle se database me maujood hai." });
+      toast("Ye Roll Number pehle se database me maujood hai.", "warn");
+      status("Duplicate roll number rejected");
+      return;
+    }
+    clearErrors(form);
+    form.reset();
+    toast("Student saved: " + res.rec.name + " (" + res.rec.roll_no + ")", "ok");
+    status("Record inserted · total " + Store.all().length);
+    renderDashboard();
+    go("view");
+  });
+
+  $("#clearForm").onclick = function () {
+    var f = $("#addForm");
+    f.reset();
+    clearErrors(f);
+    status("Form cleared");
+  };
+
+  /* ---------- search ---------- */
+  function doSearch() {
+    var q = $("#searchInput").value.trim();
+    var box = $("#searchResult");
+    if (!q) { box.innerHTML = '<div class="card"><div class="empty"><b>Kuch type kariye</b>Roll number ya naam daaliye</div></div>'; return; }
+    var rows = Store.search(q);
+    if (!rows.length) {
+      box.innerHTML = '<div class="card"><div class="empty"><b>Record not found</b>1 record(s) found for "' + esc(q) + '" — nahi mila</div></div>';
+      status('0 record(s) found for "' + q + '"');
+      return;
+    }
+    box.innerHTML = rows.map(function (r) { return recordCard(r); }).join("") ;
+    box.insertAdjacentHTML("afterbegin",
+      '<p class="hint" style="margin-bottom:10px">' + rows.length + ' record(s) found for "' + esc(q) + '"</p>');
+    status(rows.length + ' record(s) found for "' + q + '"');
+  }
+  $("#searchBtn").onclick = doSearch;
+  $("#searchInput").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+  $("#searchClear").onclick = function () { $("#searchInput").value = ""; $("#searchResult").innerHTML = ""; status("Ready"); };
+
+  /* ---------- update ---------- */
+  function loadUpdate() {
+    var roll = $("#updateFind").value.trim();
+    var wrap = $("#updateFormWrap");
+    if (!roll) { wrap.innerHTML = '<div class="card"><div class="empty"><b>Roll Number daaliye</b>Record load karne ke liye</div></div>'; return; }
+    var r = Store.find(roll);
+    if (!r) {
+      wrap.innerHTML = '<div class="card"><div class="empty"><b>Record not found</b>Roll Number ' + esc(roll) + ' database me nahi hai</div></div>';
+      toast("Record not found: " + roll, "warn");
+      return;
+    }
+    wrap.innerHTML =
+      '<div class="card"><div class="card-h"><h2>Edit Record · ' + esc(r.roll_no) + '</h2>' +
+      '<span class="sub">' + esc(r.name) + '</span></div><div class="card-b">' +
+      '<form id="editForm" novalidate><div class="grid">' +
+      editField("Roll Number", "roll_no", r.roll_no, true) +
+      editField("Full Name", "name", r.name) +
+      editField("Father's Name", "father_name", r.father_name) +
+      editSelect("Gender", "gender", r.gender, ["Male", "Female", "Other"]) +
+      editField("Date of Birth", "dob", r.dob) +
+      editSelect("Branch", "branch", r.branch, ["CSE", "CSE-AIML", "CSE-DS", "IT", "ECE", "ME", "CE"]) +
+      editSelect("Semester", "semester", r.semester, ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]) +
+      editField("Email Address", "email", r.email) +
+      editField("Mobile Number", "phone", r.phone) +
+      editField("CGPA (0 - 10)", "cgpa", r.cgpa) +
+      editField("Attendance % (0 - 100)", "attendance", r.attendance) +
+      editField("Address", "address", r.address) +
+      '</div><div class="row"><button class="btn primary" type="submit">Save Changes</button>' +
+      '<button class="btn ghost" type="button" id="editCancel">Cancel</button></div></form></div></div>';
+
+    $("#editCancel").onclick = function () { wrap.innerHTML = ""; };
+    $("#editForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var form = e.currentTarget;
+      var d = formData(form);
+      var v = Validator.validate(d);
+      if (!v.ok) {
+        showErrors(form, v.errors);
+        toast(Object.values(v.errors)[0], "err");
+        return;
+      }
+      Store.update(r.roll_no, d);
+      toast("Record updated: " + d.name, "ok");
+      status("Record updated · " + r.roll_no);
+      renderDashboard();
+      go("view");
+    });
+  }
+  function editField(label, name, value, ro) {
+    return '<div class="field"><label class="f">' + esc(label) + '</label>' +
+      '<input type="text" name="' + name + '" value="' + esc(value) + '"' + (ro ? " readonly" : "") + '><div class="err"></div></div>';
+  }
+  function editSelect(label, name, value, opts) {
+    return '<div class="field"><label class="f">' + esc(label) + '</label><select name="' + name + '">' +
+      opts.map(function (o) { return '<option' + (o === value ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") +
+      '</select><div class="err"></div></div>';
+  }
+  $("#updateFindBtn").onclick = loadUpdate;
+  $("#updateFind").addEventListener("keydown", function (e) { if (e.key === "Enter") loadUpdate(); });
+
+  /* ---------- delete ---------- */
+  var pendingDelete = null;
+  function loadDelete() {
+    var roll = $("#deleteFind").value.trim();
+    var box = $("#deletePreview");
+    pendingDelete = null;
+    if (!roll) { box.innerHTML = '<div class="card"><div class="empty"><b>Roll Number daaliye</b>Preview dekhne ke liye</div></div>'; return; }
+    var r = Store.find(roll);
+    if (!r) {
+      box.innerHTML = '<div class="card"><div class="empty"><b>Record not found</b>Roll Number ' + esc(roll) + ' database me nahi hai</div></div>';
+      toast("Record not found: " + roll, "warn");
+      return;
+    }
+    pendingDelete = r.roll_no;
+    box.innerHTML = recordCard(r,
+      '<div class="warn" style="margin-top:16px">Warning: Delete karne ke baad record wapas nahi aayega. Delete se pehle record dhyan se check kariye.</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn danger" id="doDelete">Delete This Record</button>' +
+      '<button class="btn ghost" data-goto="view">Go to View Students</button></div>');
+    $("#doDelete").onclick = function () { askDelete(r); };
+  }
+  function askDelete(r) {
+    openModal("Delete this record?",
+      "Roll Number " + r.roll_no + " · " + r.name + " permanently delete ho jayega. Ye action undo nahi hota.",
+      "Delete", function () {
+        Store.remove(r.roll_no);
+        $("#deletePreview").innerHTML = '<div class="card"><div class="info">Record deleted: <b>' + esc(r.roll_no) + " · " + esc(r.name) + "</b>. Ab ye database me nahi hai.</div></div>";
+        $("#deleteFind").value = "";
+        toast("Record deleted: " + r.name, "ok");
+        status("Record deleted · total " + Store.all().length);
+        renderDashboard();
+      });
+  }
+  $("#deleteFindBtn").onclick = loadDelete;
+  $("#deleteFind").addEventListener("keydown", function (e) { if (e.key === "Enter") loadDelete(); });
+
+  /* ---------- modal ---------- */
+  var modalCb = null;
+  function openModal(title, body, okLabel, cb) {
+    $("#modalTitle").textContent = title;
+    $("#modalBody").textContent = body;
+    $("#modalOk").textContent = okLabel || "Confirm";
+    modalCb = cb;
+    $("#modal").classList.add("open");
+    $("#modalOk").focus();
+  }
+  function closeModal() { $("#modal").classList.remove("open"); modalCb = null; }
+  $("#modalCancel").onclick = closeModal;
+  $("#modalOk").onclick = function () { var cb = modalCb; closeModal(); if (cb) cb(); };
+  $("#modal").addEventListener("click", function (e) { if (e.target === $("#modal")) closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+  /* ---------- export ---------- */
+  $("#exportCsv").onclick = function () {
+    var cols = ["roll_no", "name", "father_name", "gender", "dob", "branch", "semester", "email", "phone", "address", "cgpa", "attendance", "created_at"];
+    var lines = [cols.join(",")].concat(Store.all().map(function (r) {
+      return cols.map(function (c) { return '"' + String(r[c] == null ? "" : r[c]).replace(/"/g, '""') + '"'; }).join(",");
+    }));
+    var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "students.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("students.csv exported (" + Store.all().length + " rows)", "ok");
+  };
+
+  /* ---------- wiring ---------- */
+  $$("#nav button").forEach(function (b) { b.onclick = function () { go(b.dataset.view); }; });
+  $$("[data-goto]").forEach(function (b) { b.onclick = function () { go(b.dataset.goto); }; });
+  $("#filterInput").addEventListener("input", renderTable);
+  $("#refreshDash").onclick = function () { renderDashboard(); toast("Dashboard refreshed", "ok"); };
+
+  function tickClock() {
+    var d = new Date();
+    $("#clock").textContent = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  /* ---------- boot ---------- */
+  Store.load();
+  $("#buildStamp").textContent = BUILD + " · localStorage: " + KEY;
+  tickClock();
+  renderDashboard();
+  status("Ready · " + Store.all().length + " records loaded");
+})();
+</script>
+</body>
+</html>
